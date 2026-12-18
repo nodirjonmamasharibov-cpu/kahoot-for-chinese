@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chinese midterm revision</title>
+<meta name="claude:search" content="A revision app for a beginner Chinese midterm with a timed 30-question mock exam, 30 grammar questions, 20 answer-the-question dialogues, 20 word-order puzzles, 43 sentences and 62 words. You answer grammar questions, build sentences from word tiles, pick the right tones, translate sentences in both directions, see Uzbek and English translations after every answer, flip flashcards and write characters on a dictation pad with practice grids; wrong answers show the correct one and collect in a mistakes list. Red and white study cards with large Chinese characters, pinyin, Uzbek and English. Also called a flashcard trainer, 听写 dictation practice or HSK 1 vocabulary drill.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Serif+SC:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b3121f,#2a0c10);--card:light-dark(#ffffff,#1d1314);--ink:light-dark(#1f1616,#f6eceb);--soft:light-dark(#6e5d5c,#c2afad);--line:light-dark(#ecdcda,#3d2729);--red:light-dark(#c8102e,#ff6f75);--grid:light-dark(#efb3b9,#6a3238);--gold:#f5b700;--on:#ffffff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 "Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.hz{font-family:"Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
+button,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.k{display:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<style>
+.top{max-width:760px;margin:0 auto;padding:16px max(16px,4vw) 4px}
+.top h1{font-size:clamp(30px,7vw,42px);line-height:1.05;margin:0;font-weight:700}
+.top p{margin:6px 0 0;font-size:15px;opacity:.92}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.chip{border:2px solid rgb(255 255 255/.5);background:none;color:var(--on);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--on);border-color:var(--on);color:#a10f1c}
+#topic{min-height:44px;border-radius:999px;border:2px solid rgb(255 255 255/.5);background:none;color:var(--on);padding:0 14px;font-size:16px;font-weight:600}
+#topic option{color:#1f1616;background:#fff}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;border-bottom:3px solid transparent;background:none;color:var(--on);opacity:.78;padding:8px 12px;min-height:44px;font-weight:700;font-size:15px}
+.tabs button[aria-selected=true]{opacity:1;border-bottom-color:var(--gold)}
+</style>
+<h1><span class="hz">汉语</span> midterm revision</h1>
+<p>Mock exam · 30 grammar and 20 dialogue questions · 20 word-order puzzles · 43 sentences · 62 words</p>
+<div class="row" id="filters">
+<button class="chip" id="set-write" data-set="write" aria-pressed="true">Must write · 42</button>
+<button class="chip" id="set-all" data-set="all" aria-pressed="false">All words · 62</button>
+<button class="chip" id="set-miss" data-set="miss" aria-pressed="false">Mistakes · <span id="nmiss">0</span></button>
+<select id="topic" aria-label="Topic">
+<option value="all">All topics</option>
+<option value="num">Numbers</option>
+<option value="time">Time</option>
+<option value="day">Daily routine</option>
+<option value="ppl">People and things</option>
+<option value="fam">Family and places</option>
+<option value="l4">Pronouns, 的, 谁</option>
+<option value="drk">Drinks, school, names</option>
+</select>
+</div>
+<nav class="tabs" role="tablist" aria-label="Practice mode">
+<button role="tab" id="m-exam" data-mode="exam" aria-selected="false">Mock exam</button>
+<button role="tab" id="m-gram" data-mode="gram" aria-selected="true">Grammar</button>
+<button role="tab" id="m-reply" data-mode="reply" aria-selected="false">Answer the question</button>
+<button role="tab" id="m-order" data-mode="order" aria-selected="false">Word order</button>
+<button role="tab" id="m-tone" data-mode="tone" aria-selected="false">Tones</button>
+<button role="tab" id="m-sent" data-mode="sent" aria-selected="false">Sentences</button>
+<button role="tab" id="m-mean" data-mode="mean" aria-selected="false">Meaning → <span class="hz">汉字</span></button>
+<button role="tab" id="m-cards" data-mode="cards" aria-selected="false">Flashcards</button>
+<button role="tab" id="m-dict" data-mode="dict" aria-selected="false">Dictation <span class="hz">听写</span></button>
+<button role="tab" id="m-list" data-mode="list" aria-selected="false">Word list</button>
+</nav>
+</header>
+
+<main class="stage">
+<style>
+.stage{max-width:760px;margin:0 auto;padding:8px max(16px,4vw) 20px}
+#card{background:var(--card);color:var(--ink);border-radius:22px;padding:16px clamp(16px,4vw,28px) 20px;box-shadow:0 14px 34px rgb(0 0 0/.28);min-height:470px;display:flex;flex-direction:column}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:36px}
+.meta button{border:0;background:none;color:var(--red);font-weight:700;padding:6px 0;min-height:40px;font-size:14px}
+.big{text-align:center;line-height:1.1;margin:14px 0 6px;font-weight:700}
+.sz1{font-size:clamp(110px,34vw,180px)}.sz2{font-size:clamp(84px,25vw,150px)}.sz3{font-size:clamp(62px,19vw,118px)}.sz4{font-size:clamp(46px,14vw,90px)}
+.py{text-align:center;font-size:28px;font-weight:600;color:var(--red);margin:4px 0}
+.mn{text-align:center;margin:6px 0}
+.mn b{display:block;font-size:22px;line-height:1.3}
+.mn span{color:var(--soft);font-size:17px}
+.q{text-align:center;margin:28px 0 8px}
+.q b{display:block;font-size:26px;line-height:1.3}
+.q span{color:var(--soft);font-size:17px}
+.c{text-align:center}
+.tag{display:inline-block;font-size:13px;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-top:6px}
+.say{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 16px;min-height:44px;font-weight:700;margin-top:10px}
+.say svg{width:20px;height:20px;fill:currentColor}
+.say[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.row2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:10px;margin-top:auto;padding-top:18px}
+.b{min-height:54px;border-radius:14px;border:2px solid var(--line);background:none;color:var(--ink);font-weight:700;font-size:17px;padding:6px 12px}
+.b.pri{background:var(--red);border-color:var(--red);color:#fff}
+.b.ok{background:var(--gold);border-color:var(--gold);color:#1f1616}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.opt{font-size:clamp(16px,4.4vw,22px);overflow-wrap:anywhere}
+.opt.hz{font-size:34px}
+.opt:disabled{cursor:default}
+.opt.right{background:var(--gold);border-color:var(--gold);color:#1f1616}
+.opt.wrong{border-color:var(--red);color:var(--red)}
+.opt.wrong .t{text-decoration:line-through}
+.opt small{display:block;font:500 13px/1.35 "Noto Sans",system-ui,sans-serif;margin-top:3px;opacity:.85}
+.hint{text-align:center;min-height:30px;margin:10px 0 0;font-size:18px}
+.hint .py{font-size:24px;display:inline;margin:0 6px}
+.hint .hz{font-size:34px;font-weight:700}
+.pad{margin:12px 0 4px}
+#cv{display:block;width:100%;touch-action:none;border-radius:10px}
+.note{font-size:14px;color:var(--soft);text-align:center;margin:8px 0 0}
+.sent{font-size:clamp(30px,8vw,44px);font-weight:700;text-align:center;line-height:1.3;margin:18px 0 4px}
+.sp{text-align:center;font-size:19px;color:var(--red);font-weight:600}
+.list{list-style:none;margin:6px 0 0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list button{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:10px 2px;min-height:56px;font-size:16px}
+.list .hz{font-size:28px;font-weight:700}
+.list small{display:block;color:var(--soft);font-size:14px}
+.list .p{color:var(--red);font-weight:700}
+.miss{color:var(--red);font-weight:700}
+.end{text-align:center;margin:auto 0}
+.end h2{font-size:clamp(30px,7vw,40px);line-height:1.05;margin:10px 0 14px}
+.score b{display:block;font-size:64px;line-height:1;color:var(--red)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 0}
+.chips span{font-size:26px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}
+.chips span.s{font-size:17px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opt.long{font-size:21px}
+.q b.hz{font-size:32px}
+.ex{margin-top:14px;font-size:16px;line-height:1.55}
+.ex:empty{display:none}
+.ex .big2{font-size:28px;font-weight:700}
+.sp2{color:var(--red);font-weight:600}
+.full{display:grid;gap:2px;margin-bottom:10px}
+.full .hz{font-size:28px;line-height:1.3}
+.gls{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:14px;color:var(--soft)}
+.gls b{color:var(--ink);font-size:20px;margin-right:6px}
+.secs{list-style:none;padding:0;margin:14px auto;max-width:360px;text-align:left}
+.secs li{padding:9px 0;border-top:1px solid var(--line)}
+.secs b{display:inline-block;width:2.2em;color:var(--red)}
+.bars{display:grid;gap:12px;margin:18px 0 6px;text-align:left}
+.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:15px}
+.bar{grid-column:1/-1;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.rev{list-style:none;padding:0;margin:8px 0 0;text-align:left}
+.rev li{padding:9px 0;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+.rev b{display:block;font-size:20px;color:var(--ink);font-weight:700}
+.end h3{font-size:20px;margin:18px 0 0;text-align:left}
+.ans{min-height:66px;border:2px dashed var(--line);border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.ans.right{border-style:solid;border-color:var(--gold)}
+.ans.wrong{border-style:solid;border-color:var(--red)}
+.bank{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+.tile{min-height:48px;min-width:48px;padding:4px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;font-weight:700}
+.tile:disabled{opacity:.25;cursor:default}
+.ph{color:var(--soft);font-size:15px;padding:0 6px}
+</style>
+<section id="card" aria-live="polite"></section>
+<span class="k" id="k-ink" style="color:var(--ink)"></span><span class="k" id="k-grid" style="color:var(--grid)"></span><span class="k" id="k-red" style="color:var(--red)"></span>
+</main>
+
+<footer class="foot">
+<style>
+.foot{max-width:760px;margin:0 auto;padding:0 max(16px,4vw) 28px;font-size:14px;opacity:.92}
+.foot p{margin:0 0 10px}
+</style>
+<p>Words and sentences come from your homework lists and lessons 4–5 (Nov 10 – Dec 4). The grammar and dialogue questions, the mock exam, the word-order puzzles and two sentences (你喝什么？ for your number 63, and 现在几点？) are built from the rules in those lessons. Sentences 1–62 of your numbered list were not in what you sent. Progress and mistakes are saved in this browser only.</p>
+<button class="chip" id="reset">Clear saved mistakes</button>
+</footer>
+
+<script>
+{
+const W=[
+["一","yī","bir","one","num",1],["二","èr","ikki","two","num",1],["三","sān","uch","three","num",1],["四","sì","to‘rt","four","num",1],
+["五","wǔ","besh","five","num",1],["六","liù","olti","six","num",1],["七","qī","yetti","seven","num",1],["八","bā","sakkiz","eight","num",1],
+["九","jiǔ","to‘qqiz","nine","num",1],["十","shí","o‘n","ten","num",1],["零","líng","nol","zero","num",1],
+["多少","duōshao","nechta, qancha","how many, how much","num",1],
+["现在","xiànzài","hozir","now","time",1],["点","diǎn","soat (vaqt)","o'clock","time",1],["分","fēn","daqiqa","minute","time",1],
+["半","bàn","yarim","half","time",1],["刻","kè","chorak (15 daqiqa)","quarter of an hour","time",1],
+["上午","shàngwǔ","tushgacha","morning, before noon","time",1],["中午","zhōngwǔ","tush payti","noon","time",1],
+["每天","měitiān","har kuni","every day","day",1],["起床","qǐchuáng","o‘rindan turmoq","to get up","day",1],
+["吃饭","chīfàn","ovqatlanmoq","to eat","day",1],["睡觉","shuìjiào","uxlamoq","to sleep","day",1],
+["上课","shàngkè","darsga qatnashmoq","to attend class","day",1],["下班","xiàbān","ishdan chiqmoq","to finish work","day",1],
+["这","zhè","bu","this","ppl",1],["那","nà","anavi, u","that","ppl",1],["个","gè","ta, dona (hisob so‘z)","measure word","ppl",1],
+["们","men","-lar (ko‘plik qo‘shimchasi)","plural suffix","ppl",1],["朋友","péngyou","do‘st","friend","ppl",1],
+["书","shū","kitob","book","ppl",1],["也","yě","ham","also, too","ppl",1],["汉语","Hànyǔ","xitoy tili","Chinese language","ppl",1],
+["国","guó","davlat, mamlakat","country","ppl",1],
+["家","jiā","uy, oila","home, family","fam",1],["几","jǐ","necha","how many","fam",1],
+["口","kǒu","og‘iz; oila a’zolari uchun hisob so‘z","mouth; measure word for family members","fam",1],
+["都","dōu","hammasi, barchasi","all, both","fam",1],["哪里","nǎlǐ","qayerda, qayer","where","fam",1],
+["这里","zhèlǐ","bu yerda","here","fam",1],["怎么样","zěnmeyàng","qanday","how is it, how about","fam",1],
+["在","zài","-da; joylashgan bo‘lmoq","at, in; to be located","fam",1],
+["的","de","-ning","possessive particle","l4",0],["他","tā","u (erkak)","he","l4",0],["她","tā","u (ayol)","she","l4",0],
+["我们","wǒmen","biz","we","l4",0],["他们","tāmen","ular","they","l4",0],["谁","shéi","kim","who","l4",0],
+["喝","hē","ichmoq","to drink","drk",0],["茶","chá","choy","tea","drk",0],["水","shuǐ","suv","water","drk",0],
+["可乐","kělè","kola","cola","drk",0],["杯","bēi","piyola, stakan","cup, glass","drk",0],["同学","tóngxué","kursdosh","classmate","drk",0],
+["叫","jiào","ismi … bo‘lmoq, atalmoq","to be called","drk",0],["老师","lǎoshī","o‘qituvchi","teacher","drk",0],
+["学生","xuésheng","talaba, o‘quvchi","student","drk",0],["大学生","dàxuéshēng","universitet talabasi","university student","drk",0],
+["中学生","zhōngxuéshēng","o‘rta maktab o‘quvchisi","secondary school student","drk",0],
+["中国人","Zhōngguó rén","xitoylik","Chinese person","drk",0],["对","duì","to‘g‘ri","correct, right","drk",0],["读","dú","o‘qimoq","to read","drk",0]
+];
+const S=[
+["这是我的朋友。","Zhè shì wǒ de péngyou.","Bu mening do‘stim.","This is my friend."],
+["那是我的老师。","Nà shì wǒ de lǎoshī.","Anavi mening o‘qituvchim.","That is my teacher."],
+["他是中国人。","Tā shì Zhōngguó rén.","U xitoylik.","He is Chinese."],
+["她是我的好朋友。","Tā shì wǒ de hǎo péngyou.","U (ayol) mening yaqin do‘stim.","She is my good friend."],
+["这是谁？","Zhè shì shéi?","Bu kim?","Who is this?"],
+["他们是谁？","Tāmen shì shéi?","Ular kim?","Who are they?"],
+["我们都是学生。","Wǒmen dōu shì xuésheng.","Biz hammamiz talabamiz.","We are all students."],
+["他们也是我的朋友。","Tāmen yě shì wǒ de péngyou.","Ular ham mening do‘stlarim.","They are also my friends."],
+["这是谁的书？","Zhè shì shéi de shū?","Bu kimning kitobi?","Whose book is this?"],
+["不是，他是乌兹别克斯坦人。","Bú shì, tā shì Wūzībiékèsītǎn rén.","Yo‘q, u o‘zbekistonlik.","No, he is from Uzbekistan."],
+["请问，你的电话是多少？","Qǐngwèn, nǐ de diànhuà shì duōshao?","Kechirasiz, telefon raqamingiz nechchi?","Excuse me, what is your phone number?"],
+["我的电话是13899451692。","Wǒ de diànhuà shì yāo sān bā jiǔ jiǔ sì wǔ yāo liù jiǔ èr.","Mening telefon raqamim 13899451692.","My phone number is 13899451692.","我的电话是幺三八，九九四五，幺六九二。"],
+["你家有几口人？","Nǐ jiā yǒu jǐ kǒu rén?","Oilangizda necha kishi bor?","How many people are in your family?"],
+["我家有四口人。","Wǒ jiā yǒu sì kǒu rén.","Mening oilamda to‘rt kishi bor.","There are four people in my family."],
+["爸爸、妈妈、哥哥和我。","Bàba, māma, gēge hé wǒ.","Dadam, onam, akam va men.","My father, my mother, my older brother and me."],
+["你哥哥是老师吗？","Nǐ gēge shì lǎoshī ma?","Akangiz o‘qituvchimi?","Is your older brother a teacher?"],
+["你们都是学生吗？","Nǐmen dōu shì xuésheng ma?","Sizlarning hammangiz talabamisiz?","Are you all students?"],
+["你有多少本书？","Nǐ yǒu duōshao běn shū?","Sizda nechta kitob bor?","How many books do you have?"],
+["我有三本书。","Wǒ yǒu sān běn shū.","Menda uchta kitob bor.","I have three books."],
+["我有两个朋友。","Wǒ yǒu liǎng ge péngyou.","Mening ikkita do‘stim bor.","I have two friends."],
+["我每天七点起床。","Wǒ měitiān qī diǎn qǐchuáng.","Men har kuni soat yettida o‘rnimdan turaman.","I get up at seven every day."],
+["你几点吃饭？","Nǐ jǐ diǎn chīfàn?","Sen soat nechada ovqatlanasan?","What time do you eat?"],
+["我每天上课。","Wǒ měitiān shàngkè.","Men har kuni darsga qatnashaman.","I attend classes every day."],
+["你几点睡觉？","Nǐ jǐ diǎn shuìjiào?","Sen soat nechada uxlaysan?","What time do you go to bed?"],
+["我晚上十一点睡觉。","Wǒ wǎnshang shíyī diǎn shuìjiào.","Men kechasi soat o‘n birda uxlayman.","I go to bed at eleven at night."],
+["我妈妈下午六点下班。","Wǒ māma xiàwǔ liù diǎn xiàbān.","Onam kechki soat oltida ishdan chiqadi.","My mother finishes work at six in the evening."],
+["现在几点？","Xiànzài jǐ diǎn?","Hozir soat necha?","What time is it now?"],
+["你喝什么？","Nǐ hē shénme?","Sen nima ichasan?","What do you drink?"],
+["我喝茶。","Wǒ hē chá.","Men choy ichaman.","I drink tea."],
+["来一杯水。","Lái yì bēi shuǐ.","Bir stakan suv bering.","A glass of water, please."],
+["跟我读。","Gēn wǒ dú.","Mendan keyin takrorlang.","Read after me."],
+["对不对？","Duì bu duì?","To‘g‘rimi?","Is that right?"],
+["那是我的同学。","Nà shì wǒ de tóngxué.","Ana u mening kursdoshim.","That is my classmate."],
+["谁是你的同学？","Shéi shì nǐ de tóngxué?","Kim sening kursdoshing?","Who is your classmate?"],
+["我叫阿里。","Wǒ jiào Ālǐ.","Mening ismim Ali.","My name is Ali."],
+["我在上课。","Wǒ zài shàngkè.","Men darsdaman.","I am in class."],
+["你是中学生吗？","Nǐ shì zhōngxuéshēng ma?","Sen o‘rta maktab o‘quvchisimisan?","Are you a secondary school student?"],
+["不，我不是中学生，我是大学生。","Bù, wǒ bú shì zhōngxuéshēng, wǒ shì dàxuéshēng.","Yo‘q, men o‘rta maktab o‘quvchisi emasman, universitet talabasiman.","No, I am not a school student, I am a university student."],
+["我是中国人，你呢？","Wǒ shì Zhōngguó rén, nǐ ne?","Men xitoylikman, sen-chi?","I am Chinese, and you?"],
+["我是乌兹别克人。","Wǒ shì Wūzībiékè rén.","Men o‘zbekman.","I am Uzbek."],
+["你们是哪国人？","Nǐmen shì nǎ guó rén?","Sizlar qaysi mamlakatdansizlar?","Which country are you from?"],
+["我们是乌兹别克斯坦人。","Wǒmen shì Wūzībiékèsītǎn rén.","Biz o‘zbekistonlikmiz.","We are from Uzbekistan."],
+["你们是同学吗？","Nǐmen shì tóngxué ma?","Sizlar kursdoshmisizlar?","Are you classmates?"]
+];
+const G=[
+["你家有___口人？","Oilangizda necha kishi bor? · How many people are in your family?",["几","多少","谁","哪"],0,"几 asks about a small number and must be followed by a measure word. Family members are counted with 口.",["你家有几口人？","Nǐ jiā yǒu jǐ kǒu rén?","Oilangizda necha kishi bor?","How many people are in your family?"]],
+["你的电话是___？","Telefon raqamingiz nechchi? · What is your phone number?",["几","多少","谁","哪"],1,"多少 asks about large or open-ended numbers, so phone numbers use it. 几 is for small numbers with a measure word (几口人, 几点).",["你的电话是多少？","Nǐ de diànhuà shì duōshao?","Telefon raqamingiz nechchi?","What is your phone number?"]],
+["我有___朋友。","Mening ikkita do‘stim bor. · I have two friends.",["二个","两个","两","二"],1,"Before a measure word, two is 两: 两个朋友. The measure word 个 can't be left out.",["我有两个朋友。","Wǒ yǒu liǎng ge péngyou.","Mening ikkita do‘stim bor.","I have two friends."]],
+["2:00 = ?","soat ikki · two o'clock",["二点","两点","二时","两个点"],1,"点 works like a measure word, so 2 o'clock is 两点. 二 stays inside bigger numbers: 十二点.",["两点","liǎng diǎn","soat ikki","two o'clock"]],
+["12 = ?","o‘n ikki · twelve",["十二","十两","一二","两十"],0,"Inside numbers you use 二: 十二 (12), 二十 (20), 二十二 (22). 两 is only for two of something, before a measure word.",["十二","shí'èr","o‘n ikki","twelve"]],
+["7:15 = ?","soat yetti-yu o‘n besh · a quarter past seven",["七点一刻","七点半","七点三刻","八点一刻"],0,"一刻 = 15 minutes, 半 = 30 minutes, 三刻 = 45 minutes. 7:15 = 七点一刻 or 七点十五分.",["七点一刻","qī diǎn yí kè","soat yetti-yu o‘n besh","a quarter past seven"]],
+["7:45 = ?","soat yetti-yu qirq besh · a quarter to eight",["七点半","七点一刻","七点三刻","八点三刻"],2,"三刻 = three quarters = 45 minutes, so 7:45 = 七点三刻.",["七点三刻","qī diǎn sān kè","soat yetti-yu qirq besh","a quarter to eight"]],
+["8:30 = ?","soat sakkiz yarim · half past eight",["八点半","半八点","八点三刻","八半点"],0,"半 comes after 点: 八点半.",["八点半","bā diǎn bàn","soat sakkiz yarim","half past eight"]],
+["现在___点？","Hozir soat necha? · What time is it now?",["几","多少","哪","谁"],0,"Clock times use 几. Answer: 现在八点半。",["现在几点？","Xiànzài jǐ diǎn?","Hozir soat necha?","What time is it now?"]],
+["Which sentence means: I get up at seven every day.","Men har kuni soat yettida o‘rnimdan turaman.",["我每天七点起床。","我起床每天七点。","我每天起床七点。","我七点起床每天。"],0,"Time goes before the verb, bigger unit first: 每天 + 七点 + 起床. Putting the time at the end is English word order.",["我每天七点起床。","Wǒ měitiān qī diǎn qǐchuáng.","Men har kuni soat yettida o‘rnimdan turaman.","I get up at seven every day."]],
+["Which sentence means: They are also my friends.","Ular ham mening do‘stlarim.",["他们是我的朋友也。","也他们是我的朋友。","他们也是我的朋友。","他们是也我的朋友。"],2,"也 and 都 go after the subject, right before the verb. With both: 我们也都是学生。",["他们也是我的朋友。","Tāmen yě shì wǒ de péngyou.","Ular ham mening do‘stlarim.","They are also my friends."]],
+["我们___是学生。","Biz hammamiz talabamiz. · We are all students.",["都","也","的","吗"],0,"都 (all) goes before the verb and refers back to a plural subject.",["我们都是学生。","Wǒmen dōu shì xuésheng.","Biz hammamiz talabamiz.","We are all students."]],
+["Which question is correct?","Bu kim? · Who is this?",["这是谁吗？","这是谁？","谁这是吗？","这谁是？"],1,"A question word (谁, 几, 多少, 哪, 哪里, 怎么样) already makes the question, so there is no 吗. The answer goes in the same place: 这是我的朋友。",["这是谁？","Zhè shì shéi?","Bu kim?","Who is this?"]],
+["这是___的书？","Bu kimning kitobi? · Whose book is this?",["谁","哪","几","多少"],0,"谁的 = whose. Answer: 这是我的书。",["这是谁的书？","Zhè shì shéi de shū?","Bu kimning kitobi?","Whose book is this?"]],
+["你哥哥是老师___？","Akangiz o‘qituvchimi? · Is your older brother a teacher?",["吗","呢","的","都"],0,"A statement + 吗 makes a yes/no question. Answer: 不是，他是学生。",["你哥哥是老师吗？","Nǐ gēge shì lǎoshī ma?","Akangiz o‘qituvchimi?","Is your older brother a teacher?"]],
+["我是中国人，你___？","Men xitoylikman, sen-chi? · I'm Chinese, and you?",["吗","呢","的","都"],1,"呢 after a noun or pronoun means and you? / what about…? 吗 turns a full statement into a yes/no question.",["我是中国人，你呢？","Wǒ shì Zhōngguó rén, nǐ ne?","Men xitoylikman, sen-chi?","I'm Chinese, and you?"]],
+["他___中国人，他是乌兹别克斯坦人。","U xitoylik emas, u o‘zbekistonlik. · He isn't Chinese, he's from Uzbekistan.",["不是","也是","都是","是不"],0,"The negative of 是 is 不是 (bú shì).",["他不是中国人，他是乌兹别克斯坦人。","Tā bú shì Zhōngguó rén, tā shì Wūzībiékèsītǎn rén.","U xitoylik emas, u o‘zbekistonlik.","He isn't Chinese, he's from Uzbekistan."]],
+["你们是___国人？","Sizlar qaysi mamlakatdansizlar? · Which country are you from?",["那","哪","这","谁"],1,"哪 nǎ = which (哪国人, 哪里). 那 nà = that. 哪 is 那 with 口 on the left.",["你们是哪国人？","Nǐmen shì nǎ guó rén?","Sizlar qaysi mamlakatdansizlar?","Which country are you from?"]],
+["我有三___书。","Menda uchta kitob bor. · I have three books.",["个","口","本","杯"],2,"Books use 本. 个 is the general measure word (两个朋友), 口 counts family members (几口人), 杯 counts cups (一杯茶).",["我有三本书。","Wǒ yǒu sān běn shū.","Menda uchta kitob bor.","I have three books."]],
+["来一___茶。","Bir piyola choy bering. · A cup of tea, please.",["个","杯","本","口"],1,"Drinks are counted by the cup or glass: 一杯茶, 一杯水.",["来一杯茶。","Lái yì bēi chá.","Bir piyola choy bering.","A cup of tea, please."]],
+["我___上课。","Men darsdaman. · I'm in class right now.",["在","是","有","都"],0,"在 before a verb means it is happening now. Before a place, 在 means at: 我在家。",["我在上课。","Wǒ zài shàngkè.","Men darsdaman.","I'm in class right now."]],
+["Which word means where?","qayerda",["这里","那里","哪里","怎么样"],2,"哪里 = where, 这里 = here, 那里 = there, 怎么样 = how is it.",["哪里","nǎlǐ","qayerda","where"]],
+["你好吗？ Which reply fits?","Qalaysiz? · How are you?",["我很好，谢谢。","我叫阿里。","不，那是三。","我喝茶。"],0,"你好吗 asks how you are, so 我很好，谢谢 fits. A plain 你好 is answered with 你好.",["我很好，谢谢。","Wǒ hěn hǎo, xièxie.","Men yaxshiman, rahmat.","I'm fine, thank you."]],
+["How is 不是 pronounced?","emas · is not",["bù shì","bú shì","bǔ shì","bū shì"],1,"不 becomes bú before a 4th tone: 不是 bú shì, 不对 bú duì. Elsewhere it stays bù.",["不是","bú shì","emas","is not"]],
+["How is 一杯 pronounced?","bir piyola · one cup",["yī bēi","yì bēi","yí bēi","yǐ bēi"],1,"一 is yì before tones 1–3 (一杯 yì bēi), yí before tone 4 (一个 yí gè) and yī when counting.",["一杯","yì bēi","bir piyola","one cup"]],
+["How is 一个 pronounced?","bitta · one (of something)",["yī gè","yì gè","yí gè","yǐ gè"],2,"个 is a 4th tone, so 一 becomes yí.",["一个","yí gè","bitta","one (of something)"]],
+["In the phone number 138…, 1 is read:","",["yī","yāo","yí","shí"],1,"In phone numbers 1 is read yāo so it isn't confused with 七 qī.",["幺","yāo","bir (telefon raqamida)","one (in phone numbers)"]],
+["你好 is written nǐ hǎo. How is it said?","Salom · Hello",["nǐ hǎo","ní hǎo","nǐ háo","nì hǎo"],1,"With two 3rd tones in a row, the first is said as a 2nd tone. The written form stays nǐ hǎo.",["你好","nǐ hǎo, said ní hǎo","Salom","Hello"]],
+["她是我的好朋友。 The friend is:","",["male","female","a teacher","Chinese"],1,"他 and 她 are both tā. 她 has the 女 radical and means she; 他 has 亻 and means he.",["她是我的好朋友。","Tā shì wǒ de hǎo péngyou.","U (ayol) mening yaqin do‘stim.","She is my good friend."]],
+["Which sentence is correct?","Bu mening do‘stim. · This is my friend.",["这是我朋友。","这我的是朋友。","我的朋友这是。","这是朋友我的。"],0,"这是 + (我的) 朋友. With close people and family 的 is often dropped: 我朋友, 我妈妈. 这是我的朋友 is also correct.",["这是我朋友。","Zhè shì wǒ péngyou.","Bu mening do‘stim.","This is my friend."]]
+];
+const R=[
+["你家有几口人？","Nǐ jiā yǒu jǐ kǒu rén?","Oilangizda necha kishi bor?","How many people are in your family?",["我家有四口人。","我有三本书。","我是大学生。","现在八点。"],0,"几口人 asks for the number of family members, so the answer repeats 有 … 口人."],
+["你的电话是多少？","Nǐ de diànhuà shì duōshao?","Telefon raqamingiz nechchi?","What is your phone number?",["我家有四口人。","我的电话是13899451692。","我叫阿里。","我每天七点起床。"],1,"The answer keeps the same frame: 我的电话是 + number."],
+["这是谁？","Zhè shì shéi?","Bu kim?","Who is this?",["这是我的书。","我是中国人。","这是我的朋友。","对，我是学生。"],2,"谁 asks about a person, so the answer names a person. 书 is a thing."],
+["这是谁的书？","Zhè shì shéi de shū?","Bu kimning kitobi?","Whose book is this?",["这是我的朋友。","这是我的书。","我有三本书。","他是老师。"],1,"谁的书 asks whose book, so 我的书 goes in the same place."],
+["你是哪国人？","Nǐ shì nǎ guó rén?","Qaysi mamlakatdansan?","Which country are you from?",["我是大学生。","我在上课。","我是乌兹别克斯坦人。","我叫王华。"],2,"哪国人 asks for a country: answer with country + 人."],
+["我叫王华。你呢？","Wǒ jiào Wáng Huá. Nǐ ne?","Mening ismim Wang Hua. Seniki-chi?","My name is Wang Hua. And you?",["我喝茶。","我叫阿里。","我家有四口人。","现在七点。"],1,"你呢 continues the same topic (the name), so you answer with 我叫…"],
+["你几点起床？","Nǐ jǐ diǎn qǐchuáng?","Soat nechada o‘rningdan turasan?","What time do you get up?",["我晚上十一点睡觉。","我每天七点起床。","我有两个朋友。","我在上课。"],1,"The verb in the question is 起床, so the answer must use 起床, not 睡觉."],
+["你几点睡觉？","Nǐ jǐ diǎn shuìjiào?","Soat nechada uxlaysan?","What time do you go to bed?",["我每天七点起床。","我妈妈下午六点下班。","我晚上十一点睡觉。","我喝水。"],2,"Answer with the time and the same verb: 我晚上十一点睡觉。"],
+["现在几点？","Xiànzài jǐ diǎn?","Hozir soat necha?","What time is it now?",["我每天上课。","现在八点半。","我家有四口人。","她是我的同学。"],1,"Answer with 现在 + the time."],
+["你喝什么？","Nǐ hē shénme?","Nima ichasan?","What do you drink?",["我叫阿里。","我在上课。","我是中学生。","我喝茶。"],3,"喝什么 asks what you drink: 我喝茶 / 我喝水 / 我喝可乐。"],
+["你哥哥是老师吗？","Nǐ gēge shì lǎoshī ma?","Akangiz o‘qituvchimi?","Is your older brother a teacher?",["是，我是学生。","对，她是老师。","不是，他是学生。","他叫王华。"],2,"The question is about your brother, so the answer uses 他 (he). 她 means she, and 我 would be about you."],
+["你们都是学生吗？","Nǐmen dōu shì xuésheng ma?","Sizlarning hammangiz talabamisiz?","Are you all students?",["我们是乌兹别克斯坦人。","是的，我们都是学生。","他们也是老师吗？","我有两个同学。"],1,"你们都… is answered with 我们都…"],
+["你是中学生吗？","Nǐ shì zhōngxuéshēng ma?","Sen o‘rta maktab o‘quvchisimisan?","Are you a secondary school student?",["我是乌兹别克人。","不，我不是中学生，我是大学生。","我在上课。","你是大学生吗？"],1,"Answer a 吗 question with yes or no and the same verb 是."],
+["那是你的老师吗？","Nà shì nǐ de lǎoshī ma?","Anavi sening o‘qituvchingmi?","Is that your teacher?",["这是我的书。","他是中国人吗？","对，那是我的老师。","我叫美丽。"],2,"Answer with 对 or 不是 and repeat the sentence: 对，那是我的老师。"],
+["他是中国人吗？","Tā shì Zhōngguó rén ma?","U xitoylikmi?","Is he Chinese?",["不，我不是中国人。","不是，他是乌兹别克斯坦人。","他是我的同学吗？","我们是中国人。"],1,"The question is about him (他), so the answer is about 他, not 我 or 我们."],
+["你有多少本书？","Nǐ yǒu duōshao běn shū?","Sizda nechta kitob bor?","How many books do you have?",["我有两个朋友。","我家有三口人。","我有三本书。","三点。"],2,"Keep the measure word: 多少本书 → 三本书."],
+["谁是你的同学？","Shéi shì nǐ de tóngxué?","Kim sening kursdoshing?","Who is your classmate?",["我是大学生。","他是我的同学。","这是我的书。","我叫阿里。"],1,"Put the person where 谁 was: 他是我的同学。"],
+["你好吗？","Nǐ hǎo ma?","Qalaysiz?","How are you?",["你好！","我叫阿里。","我很好，谢谢。","不，那是三。"],2,"你好吗 asks how you are. 你好 is only a greeting."],
+["你妈妈几点下班？","Nǐ māma jǐ diǎn xiàbān?","Onangiz soat nechada ishdan chiqadi?","What time does your mother finish work?",["我每天七点起床。","我妈妈是老师。","我妈妈下午六点下班。","现在几点？"],2,"Answer with the same verb 下班 and the time before it."],
+["这是几？","Zhè shì jǐ?","Bu nechchi?","What number is this?",["这是我的书。","这是五。","我家有五口人。","现在五点。"],1,"这是几 asks which number: 这是五。"]
+];
+const P={
+"我家有四口人。":["Wǒ jiā yǒu sì kǒu rén.","Mening oilamda to‘rt kishi bor.","There are four people in my family."],
+"我有三本书。":["Wǒ yǒu sān běn shū.","Menda uchta kitob bor.","I have three books."],
+"我是大学生。":["Wǒ shì dàxuéshēng.","Men universitet talabasiman.","I'm a university student."],
+"现在八点。":["Xiànzài bā diǎn.","Hozir soat sakkiz.","It's eight o'clock now."],
+"我的电话是13899451692。":["Wǒ de diànhuà shì yāo sān bā jiǔ jiǔ sì wǔ yāo liù jiǔ èr.","Mening telefon raqamim 13899451692.","My phone number is 13899451692."],
+"我叫阿里。":["Wǒ jiào Ālǐ.","Mening ismim Ali.","My name is Ali."],
+"我每天七点起床。":["Wǒ měitiān qī diǎn qǐchuáng.","Men har kuni soat yettida o‘rnimdan turaman.","I get up at seven every day."],
+"这是我的书。":["Zhè shì wǒ de shū.","Bu mening kitobim.","This is my book."],
+"我是中国人。":["Wǒ shì Zhōngguó rén.","Men xitoylikman.","I'm Chinese."],
+"这是我的朋友。":["Zhè shì wǒ de péngyou.","Bu mening do‘stim.","This is my friend."],
+"对，我是学生。":["Duì, wǒ shì xuésheng.","Ha, men talabaman.","Yes, I'm a student."],
+"他是老师。":["Tā shì lǎoshī.","U o‘qituvchi.","He is a teacher."],
+"我在上课。":["Wǒ zài shàngkè.","Men darsdaman.","I'm in class."],
+"我是乌兹别克斯坦人。":["Wǒ shì Wūzībiékèsītǎn rén.","Men o‘zbekistonlikman.","I'm from Uzbekistan."],
+"我叫王华。":["Wǒ jiào Wáng Huá.","Mening ismim Wang Hua.","My name is Wang Hua."],
+"我喝茶。":["Wǒ hē chá.","Men choy ichaman.","I drink tea."],
+"现在七点。":["Xiànzài qī diǎn.","Hozir soat yetti.","It's seven o'clock now."],
+"我晚上十一点睡觉。":["Wǒ wǎnshang shíyī diǎn shuìjiào.","Men kechasi soat o‘n birda uxlayman.","I go to bed at eleven at night."],
+"我有两个朋友。":["Wǒ yǒu liǎng ge péngyou.","Mening ikkita do‘stim bor.","I have two friends."],
+"我妈妈下午六点下班。":["Wǒ māma xiàwǔ liù diǎn xiàbān.","Onam kechki soat oltida ishdan chiqadi.","My mother finishes work at six in the evening."],
+"我喝水。":["Wǒ hē shuǐ.","Men suv ichaman.","I drink water."],
+"我每天上课。":["Wǒ měitiān shàngkè.","Men har kuni darsga qatnashaman.","I attend classes every day."],
+"现在八点半。":["Xiànzài bā diǎn bàn.","Hozir soat sakkiz yarim.","It's half past eight now."],
+"她是我的同学。":["Tā shì wǒ de tóngxué.","U (ayol) mening kursdoshim.","She is my classmate."],
+"我是中学生。":["Wǒ shì zhōngxuéshēng.","Men o‘rta maktab o‘quvchisiman.","I'm a secondary school student."],
+"是，我是学生。":["Shì, wǒ shì xuésheng.","Ha, men talabaman.","Yes, I'm a student."],
+"对，她是老师。":["Duì, tā shì lǎoshī.","Ha, u (ayol) o‘qituvchi.","Yes, she is a teacher."],
+"不是，他是学生。":["Bú shì, tā shì xuésheng.","Yo‘q, u talaba.","No, he is a student."],
+"他叫王华。":["Tā jiào Wáng Huá.","Uning ismi Wang Hua.","His name is Wang Hua."],
+"我们是乌兹别克斯坦人。":["Wǒmen shì Wūzībiékèsītǎn rén.","Biz o‘zbekistonlikmiz.","We are from Uzbekistan."],
+"是的，我们都是学生。":["Shì de, wǒmen dōu shì xuésheng.","Ha, biz hammamiz talabamiz.","Yes, we are all students."],
+"他们也是老师吗？":["Tāmen yě shì lǎoshī ma?","Ular ham o‘qituvchimi?","Are they teachers too?"],
+"我有两个同学。":["Wǒ yǒu liǎng ge tóngxué.","Mening ikkita kursdoshim bor.","I have two classmates."],
+"我是乌兹别克人。":["Wǒ shì Wūzībiékè rén.","Men o‘zbekman.","I'm Uzbek."],
+"不，我不是中学生，我是大学生。":["Bù, wǒ bú shì zhōngxuéshēng, wǒ shì dàxuéshēng.","Yo‘q, men o‘rta maktab o‘quvchisi emasman, universitet talabasiman.","No, I'm not a school student, I'm a university student."],
+"你是大学生吗？":["Nǐ shì dàxuéshēng ma?","Sen universitet talabasimisan?","Are you a university student?"],
+"他是中国人吗？":["Tā shì Zhōngguó rén ma?","U xitoylikmi?","Is he Chinese?"],
+"对，那是我的老师。":["Duì, nà shì wǒ de lǎoshī.","Ha, anavi mening o‘qituvchim.","Yes, that is my teacher."],
+"我叫美丽。":["Wǒ jiào Měilì.","Mening ismim Meili.","My name is Meili."],
+"不，我不是中国人。":["Bù, wǒ bú shì Zhōngguó rén.","Yo‘q, men xitoylik emasman.","No, I'm not Chinese."],
+"不是，他是乌兹别克斯坦人。":["Bú shì, tā shì Wūzībiékèsītǎn rén.","Yo‘q, u o‘zbekistonlik.","No, he is from Uzbekistan."],
+"他是我的同学吗？":["Tā shì wǒ de tóngxué ma?","U mening kursdoshimmi?","Is he my classmate?"],
+"我们是中国人。":["Wǒmen shì Zhōngguó rén.","Biz xitoylikmiz.","We are Chinese."],
+"我家有三口人。":["Wǒ jiā yǒu sān kǒu rén.","Mening oilamda uch kishi bor.","There are three people in my family."],
+"三点。":["Sān diǎn.","Soat uch.","Three o'clock."],
+"他是我的同学。":["Tā shì wǒ de tóngxué.","U mening kursdoshim.","He is my classmate."],
+"你好！":["Nǐ hǎo!","Salom!","Hello!"],
+"我很好，谢谢。":["Wǒ hěn hǎo, xièxie.","Men yaxshiman, rahmat.","I'm fine, thank you."],
+"不，那是三。":["Bù, nà shì sān.","Yo‘q, anavi uch.","No, that's three."],
+"我妈妈是老师。":["Wǒ māma shì lǎoshī.","Onam o‘qituvchi.","My mother is a teacher."],
+"现在几点？":["Xiànzài jǐ diǎn?","Hozir soat necha?","What time is it now?"],
+"这是五。":["Zhè shì wǔ.","Bu besh.","This is five."],
+"我家有五口人。":["Wǒ jiā yǒu wǔ kǒu rén.","Mening oilamda besh kishi bor.","There are five people in my family."],
+"现在五点。":["Xiànzài wǔ diǎn.","Hozir soat besh.","It's five o'clock now."]
+};
+const X=[
+["我","wǒ","men","I"],["你","nǐ","sen","you"],["你们","nǐmen","sizlar","you (plural)"],["我的","wǒ de","mening","my"],["你的","nǐ de","sening","your"],
+["是","shì","-dir, bo‘lmoq","to be (am, is, are)"],["有","yǒu","bor, ega bo‘lmoq","to have, there is"],["不","bù","emas, yo‘q","not, no"],
+["吗","ma","-mi? (so‘roq)","question particle"],["呢","ne","-chi?","and you? / what about…?"],["人","rén","kishi, odam","person"],
+["两","liǎng","ikki (hisob so‘zdan oldin)","two (before a measure word)"],["两个","liǎng ge","ikkita","two (of something)"],
+["本","běn","kitob uchun hisob so‘z","measure word for books"],["哪","nǎ","qaysi","which"],["那里","nàlǐ","u yerda","there"],
+["七点","qī diǎn","soat yetti","seven o'clock"],["几点","jǐ diǎn","soat nechada","what time"],["十一点","shíyī diǎn","soat o‘n bir","eleven o'clock"],
+["六点","liù diǎn","soat olti","six o'clock"],["晚上","wǎnshang","kechqurun","evening, at night"],["下午","xiàwǔ","tushdan keyin","afternoon"],
+["我妈妈","wǒ māma","onam","my mother"],["哥哥","gēge","aka","older brother"],["电话","diànhuà","telefon (raqami)","phone (number)"],
+["来","lái","bering (buyurtmada)","give me (when ordering)"],["不是","bú shì","emas","is not"],["也是","yě shì","ham …dir","is also"],
+["都是","dōu shì","hammasi …dir","all are"],["两点","liǎng diǎn","soat ikki","two o'clock"],["十二","shí'èr","o‘n ikki","twelve"],
+["七点一刻","qī diǎn yí kè","soat 7:15","7:15"],["七点半","qī diǎn bàn","soat 7:30","7:30"],["七点三刻","qī diǎn sān kè","soat 7:45","7:45"],
+["八点一刻","bā diǎn yí kè","soat 8:15","8:15"],["八点半","bā diǎn bàn","soat 8:30","8:30"],["八点三刻","bā diǎn sān kè","soat 8:45","8:45"],
+["我很好，谢谢。","","Men yaxshiman, rahmat.","I'm fine, thank you."],["我叫阿里。","","Mening ismim Ali.","My name is Ali."],
+["不，那是三。","","Yo‘q, anavi uch.","No, that's three."],["我喝茶。","","Men choy ichaman.","I drink tea."]
+];
+const O=[
+["我 每天 七点 起床","Men har kuni soat yettida o‘rnimdan turaman.","I get up at seven every day.","Wǒ měitiān qī diǎn qǐchuáng.",["每天 我 七点 起床"]],
+["你 几点 吃饭","Sen soat nechada ovqatlanasan?","What time do you eat?","Nǐ jǐ diǎn chīfàn?"],
+["我 晚上 十一点 睡觉","Men kechasi soat o‘n birda uxlayman.","I go to bed at eleven at night.","Wǒ wǎnshang shíyī diǎn shuìjiào.",["晚上 我 十一点 睡觉"]],
+["我妈妈 下午 六点 下班","Onam kechki soat oltida ishdan chiqadi.","My mother finishes work at six in the evening.","Wǒ māma xiàwǔ liù diǎn xiàbān.",["下午 六点 我妈妈 下班"]],
+["他们 也 是 我的 朋友","Ular ham mening do‘stlarim.","They are also my friends.","Tāmen yě shì wǒ de péngyou."],
+["我们 都 是 学生","Biz hammamiz talabamiz.","We are all students.","Wǒmen dōu shì xuésheng."],
+["这 是 谁 的 书","Bu kimning kitobi?","Whose book is this?","Zhè shì shéi de shū?"],
+["你 家 有 几 口 人","Oilangizda necha kishi bor?","How many people are in your family?","Nǐ jiā yǒu jǐ kǒu rén?"],
+["我 有 两 个 朋友","Mening ikkita do‘stim bor.","I have two friends.","Wǒ yǒu liǎng ge péngyou."],
+["你 有 多少 本 书","Sizda nechta kitob bor?","How many books do you have?","Nǐ yǒu duōshao běn shū?"],
+["你们 是 哪 国 人","Sizlar qaysi mamlakatdansizlar?","Which country are you from?","Nǐmen shì nǎ guó rén?"],
+["谁 是 你的 同学","Kim sening kursdoshing?","Who is your classmate?","Shéi shì nǐ de tóngxué?",["你的 同学 是 谁"]],
+["你 哥哥 是 老师 吗","Akangiz o‘qituvchimi?","Is your older brother a teacher?","Nǐ gēge shì lǎoshī ma?"],
+["你们 都 是 学生 吗","Sizlarning hammangiz talabamisiz?","Are you all students?","Nǐmen dōu shì xuésheng ma?"],
+["你的 电话 是 多少","Telefon raqamingiz nechchi?","What is your phone number?","Nǐ de diànhuà shì duōshao?"],
+["来 一 杯 水","Bir stakan suv bering.","A glass of water, please.","Lái yì bēi shuǐ."],
+["那 是 我的 老师","Anavi mening o‘qituvchim.","That is my teacher.","Nà shì wǒ de lǎoshī."],
+["他 不 是 中国人","U xitoylik emas.","He is not Chinese.","Tā bú shì Zhōngguó rén."],
+["你 是 中学生 吗","Sen o‘rta maktab o‘quvchisimisan?","Are you a secondary school student?","Nǐ shì zhōngxuéshēng ma?"],
+["现在 几 点","Hozir soat necha?","What time is it now?","Xiànzài jǐ diǎn?"]
+];
+const TN={num:"Numbers",time:"Time",day:"Daily routine",ppl:"People and things",fam:"Family and places",l4:"Pronouns, 的, 谁",drk:"Drinks, school, names"};
+const MODES=["exam","gram","reply","order","tone","sent","mean","cards","dict","list"],SETS=["write","all","miss"];
+const ITEM={gram:["g",G],reply:["r",R],order:["o",O],sent:["s",S]};
+const SEC=[["g","Grammar",8],["r","Answer the question",6],["o","Word order",5],["t","Tones",6],["m","Meaning → 汉字",5]];
+const cjk=/[\u4e00-\u9fff]/;
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const byId=Object.fromEntries(W.map(w=>[w[0],w]));
+const D={};W.forEach(w=>{D[w[0]]=[w[1],w[2],w[3]]});X.forEach(x=>{D[x[0]]=[x[1],x[2],x[3]]});
+const gl=o=>{const d=D[o];return d?`${d[0]?`<small>${esc(d[0])}</small>`:""}<small>${esc(d[1])} · ${esc(d[2])}</small>`:""};
+const KEY="hanyu-midterm-v1";
+const st={mode:"gram",set:"write",topic:"all",front:"hz",sdir:"uz",stats:{}};
+const load=d=>{if(!d||typeof d!=="object")return;if(MODES.includes(d.mode))st.mode=d.mode;if(SETS.includes(d.set))st.set=d.set;if(d.topic==="all"||TN[d.topic])st.topic=d.topic;if(d.front==="hz"||d.front==="mn")st.front=d.front;if(d.sdir==="uz"||d.sdir==="zh")st.sdir=d.sdir;if(d.stats&&typeof d.stats==="object")st.stats=d.stats};
+try{load(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const card=$("#card");
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+
+/* speech */
+const tts="speechSynthesis" in window;let voice=null,loaded=false;
+const pick=()=>{try{const v=speechSynthesis.getVoices();if(v.length)loaded=true;voice=v.find(x=>/^zh[-_]CN/i.test(x.lang))||v.find(x=>/^zh/i.test(x.lang)&&!/HK|TW/i.test(x.lang))||v.find(x=>/^(zh|cmn)/i.test(x.lang))||null}catch(e){}};
+if(tts){pick();try{speechSynthesis.addEventListener("voiceschanged",pick)}catch(e){}}
+const canSay=()=>tts&&(!!voice||!loaded);
+const say=t=>{if(!tts)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";if(voice)u.voice=voice;u.rate=.8;speechSynthesis.speak(u)}catch(e){}};
+
+/* progress */
+const isMiss=id=>{const s=st.stats[id];return !!s&&s.m>0&&s.s<2};
+const count=()=>{const it=ITEM[st.mode];$("#nmiss").textContent=it?it[1].filter((x,i)=>isMiss(it[0]+i)).length:W.filter(w=>isMiss(w[0])).length};
+const mark=(id,ok)=>{const s=st.stats[id]||{m:0,s:0};if(ok)s.s++;else{s.m++;s.s=0}st.stats[id]=s;save();count()};
+const toned=/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
+const words=()=>W.filter(w=>(st.topic==="all"||w[4]===st.topic)&&(st.set!=="write"||w[5])&&(st.set!=="miss"||isMiss(w[0])));
+const pool=()=>{const it=ITEM[st.mode];if(it){const ids=it[1].map((x,i)=>it[0]+i);return st.set==="miss"?ids.filter(isMiss):ids}return words().filter(w=>st.mode!=="tone"||toned.test(w[1])).map(w=>w[0])};
+
+/* tone distractors */
+const TV={a:"āáǎà",e:"ēéěè",i:"īíǐì",o:"ōóǒò",u:"ūúǔù",ü:"ǖǘǚǜ"},TM={};
+for(const b in TV)[...TV[b]].forEach((c,i)=>{TM[c]=[b,i]});
+const variants=p=>{const ch=[...p],pos=ch.map((c,i)=>TM[c]?i:-1).filter(i=>i>=0),out=new Set();
+for(const i of pos){const[b,t]=TM[ch[i]];for(let k=0;k<4;k++)if(k!==t){const c=[...ch];c[i]=TV[b][k];out.add(c.join(""))}}
+if(pos.length>1)for(let n=0;n<8;n++){const c=[...ch];for(const i of pos){const[b]=TM[ch[i]];c[i]=TV[b][Math.floor(Math.random()*4)]}out.add(c.join(""))}
+out.delete(p);return[...out]};
+const others=(id,n)=>{const w=byId[id];return shuf(W.filter(x=>x[4]===w[4]&&x[0]!==id)).concat(shuf(W.filter(x=>x[4]!==w[4]))).slice(0,n).map(x=>x[0])};
+const szc=t=>"sz"+Math.min(4,[...t].length);
+
+/* session */
+let ses=null,pad=null,g=false;
+const go=f=>{g=true;try{f()}finally{g=false}};
+const start=ids=>{const d=ids||shuf(pool());ses={deck:d,i:0,n:d.length,ok:0,missed:new Set(),seen:new Set()};render()};
+const answer=ok=>go(()=>{const id=ses.deck[ses.i];if(ses.exam){ses.res.push([id,ok]);mark(/^[tm]:/.test(id)?id.slice(2):id.replace(":",""),ok);ses.i++;return render()}if(!ses.seen.has(id)){ses.seen.add(id);if(ok)ses.ok++}if(!ok){ses.missed.add(id);ses.deck.splice(Math.min(ses.deck.length,ses.i+4),0,id)}mark(id,ok);ses.i++;render()});
+const fmt=ms=>{const t=Math.floor(ms/1000);return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")};
+const meta=(x="")=>ses.exam?`<div class="meta"><span>${esc(SEC.find(z=>z[0]===ses.deck[ses.i][0])[1])} · ${ses.i+1} / ${ses.deck.length}</span><span id="clock">${fmt(Date.now()-ses.t0)}</span></div>`:`<div class="meta"><span>${ses.i+1} / ${ses.deck.length}${ses.missed.size?` · ${ses.missed.size} missed`:""}</span>${x}</div>`;
+const rate=()=>{$("#act").innerHTML='<button class="b" id="no">Again</button><button class="b ok" id="yes">Knew it</button>';$("#no").onclick=()=>answer(false);$("#yes").onclick=()=>answer(true)};
+const sayBtn=t=>`<div class="c"><button class="say" data-say="${esc(t)}">${SPK}Play</button></div>`;
+
+const cards=id=>{const w=byId[id],f=st.front==="hz";
+card.innerHTML=meta(`<button id="flip">Front: ${f?"汉字":"meaning"}</button>`)+
+(f?`<div class="big hz ${szc(w[0])}">${esc(w[0])}</div>`:`<div class="q"><b>${esc(w[2])}</b><span>${esc(w[3])}</span></div>`)+
+`<div id="back" hidden>${f?"":`<div class="big hz ${szc(w[0])}">${esc(w[0])}</div>`}<div class="py">${esc(w[1])}</div>${f?`<div class="mn"><b>${esc(w[2])}</b><span>${esc(w[3])}</span></div>`:""}<div class="c"><span class="tag">${esc(TN[w[4]])}${w[5]?" · must write":""}</span></div>${sayBtn(w[0])}</div>`+
+'<div class="btns" id="act"><button class="b pri" id="show">Show answer</button></div>';
+$("#flip").onclick=()=>{st.front=f?"mn":"hz";save();render()};
+$("#show").onclick=()=>{$("#back").hidden=false;say(w[0]);rate()}};
+
+const dict=id=>{const w=byId[id],dup=W.some(x=>x[0]!==id&&x[1]===w[1]),audio=canSay();
+card.innerHTML=meta()+
+`<div class="row2">${audio?`<button class="say" id="play">${SPK}Play</button>`:""}<button class="say" id="hp" aria-pressed="false">Pinyin</button><button class="say" id="hm" aria-pressed="false">Meaning</button></div>`+
+`<p class="hint" id="hint"></p>${audio?"":'<p class="note">This device has no Chinese voice, so the pinyin is shown.</p>'}`+
+'<div class="pad"><canvas id="cv" aria-label="Writing pad. Write the characters here with your finger."></canvas></div>'+
+'<div class="btns" id="act"><button class="b" id="undo">Undo</button><button class="b" id="clr">Clear</button><button class="b pri" id="chk">Check</button></div>';
+let hp=!audio,hm=dup;
+const show=()=>{$("#hint").innerHTML=(hp?`<span class="py">${esc(w[1])}</span>`:"")+(hm?`${esc(w[2])} · ${esc(w[3])}`:"");$("#hp").setAttribute("aria-pressed",hp);$("#hm").setAttribute("aria-pressed",hm)};
+show();
+$("#hp").onclick=()=>{hp=!hp;show()};$("#hm").onclick=()=>{hm=!hm;show()};
+if(audio){$("#play").onclick=()=>say(w[0]);if(g)say(w[0])}
+setupPad(w[0]);
+$("#undo").onclick=()=>pad.undo();$("#clr").onclick=()=>pad.clear();
+$("#chk").onclick=()=>{pad.show();$("#hint").innerHTML=`<span class="hz">${esc(w[0])}</span><span class="py">${esc(w[1])}</span>${esc(w[2])} · ${esc(w[3])}`;say(w[0]);
+$("#act").innerHTML='<button class="b" id="no">I got it wrong</button><button class="b ok" id="yes">I wrote it right</button>';$("#no").onclick=()=>answer(false);$("#yes").onclick=()=>answer(true)}};
+
+const choose=(right,after)=>{const bs=$$(".opt");bs.forEach(b=>{b.onclick=()=>{const ok=b.dataset.v===right;bs.forEach(x=>{x.disabled=true;if(x.dataset.v===right)x.classList.add("right")});if(!ok)b.classList.add("wrong");if(after)after(ok);$("#act").innerHTML='<button class="b pri" id="next">Next</button>';$("#next").onclick=()=>answer(ok);$("#next").focus()}})};
+const tone=id=>{const w=byId[id],opts=shuf([w[1],...shuf(variants(w[1])).slice(0,3)]);
+card.innerHTML=meta()+`<div class="big hz ${szc(w[0])}">${esc(w[0])}</div><div class="mn"><span>${esc(w[2])} · ${esc(w[3])}</span></div><div class="opts">${opts.map(o=>`<button class="b opt" data-v="${esc(o)}"><span class="t">${esc(o)}</span></button>`).join("")}</div><div id="fb" class="ex c"></div><div class="btns" id="act"></div>`;
+choose(w[1],ok=>{$("#fb").innerHTML=`<b>${ok?"Correct.":"Correct answer:"}</b> <span class="sp2">${esc(w[1])}</span>`;say(w[0])})};
+const mean=id=>{const w=byId[id],opts=shuf([id,...others(id,3)]);
+card.innerHTML=meta()+`<div class="q"><b>${esc(w[2])}</b><span>${esc(w[3])}</span></div><div class="opts">${opts.map(o=>`<button class="b opt hz" data-v="${esc(o)}"><span class="t">${esc(o)}</span></button>`).join("")}</div><div id="fb"></div><div class="btns" id="act"></div>`;
+choose(id,ok=>{$$(".opt").forEach(b=>b.insertAdjacentHTML("beforeend",gl(b.dataset.v)));$("#fb").innerHTML=`${ok?"":`<p class="c"><b>Correct answer:</b> <span class="hz">${esc(w[0])}</span></p>`}<div class="py">${esc(w[1])}</div>`;say(w[0])})};
+const gram=id=>{const q=G[+id.slice(1)],f=q[5],long=q[2].some(x=>[...x].length>6),idx=shuf(q[2].map((x,i)=>i));
+card.innerHTML=meta()+`<div class="q"><b class="${cjk.test(q[0])&&!/[a-z]/i.test(q[0])?"hz":""}">${esc(q[0])}</b>${q[1]?`<span>${esc(q[1])}</span>`:""}</div><div class="opts${long?" one":""}">${idx.map(i=>`<button class="b opt${cjk.test(q[2][i])?" hz":""}${long?" long":""}" data-v="${i}"><span class="t">${esc(q[2][i])}</span></button>`).join("")}</div><div id="fb" class="ex"></div><div class="btns" id="act"></div>`;
+choose(String(q[3]),ok=>{$$(".opt").forEach(b=>{const v=+b.dataset.v,o=q[2][v];if(cjk.test(o))b.insertAdjacentHTML("beforeend",D[o]?gl(o):v===q[3]?`<small>${esc(f[2])} · ${esc(f[3])}</small>`:"<small>not correct here</small>")});
+$("#fb").innerHTML=`<div class="full"><b class="hz">${esc(f[0])}</b><span class="sp2">${esc(f[1])}</span><span>${esc(f[2])} · ${esc(f[3])}</span></div><b>${ok?"Correct.":"Correct answer: "+esc(q[2][q[3]])+"."}</b> ${esc(q[4])}`})};
+const reply=id=>{const q=R[+id.slice(1)],idx=shuf([0,1,2,3]);
+card.innerHTML=meta()+`<div class="q"><b class="hz">${esc(q[0])}</b></div><div class="c"><button class="say" data-say="${esc(q[0])}">${SPK}Play</button></div><div class="opts one">${idx.map(i=>`<button class="b opt hz long" data-v="${i}"><span class="t">${esc(q[4][i])}</span></button>`).join("")}</div><div id="fb" class="ex"></div><div class="btns" id="act"></div>`;
+choose(String(q[5]),ok=>{$$(".opt").forEach(b=>{const t=P[q[4][+b.dataset.v]];if(t)b.insertAdjacentHTML("beforeend",`<small>${esc(t[0])}</small><small>${esc(t[1])} · ${esc(t[2])}</small>`)});
+$("#fb").innerHTML=`<div class="full"><span class="sp2">${esc(q[1])}</span><span>${esc(q[2])} · ${esc(q[3])}</span></div><b>${ok?"Correct.":"Correct answer: "+esc(q[4][q[5]])}</b> ${esc(q[6])}`;
+say(q[4][q[5]].replace("13899451692","幺三八，九九四五，幺六九二"))})};
+let tick=null;
+const mkExam=()=>SEC.flatMap(([k,,n])=>shuf(k==="g"?G.map((x,i)=>"g:"+i):k==="r"?R.map((x,i)=>"r:"+i):k==="o"?O.map((x,i)=>"o:"+i):k==="t"?W.filter(w=>toned.test(w[1])).map(w=>"t:"+w[0]):W.map(w=>"m:"+w[0])).slice(0,n));
+const examIntro=()=>{clearInterval(tick);
+card.innerHTML=`<div class="end"><h2>Mock exam</h2><p>30 questions in five parts. Each question counts once, and nothing repeats until the end.</p><ul class="secs">${SEC.map(z=>`<li><b>${z[2]}</b>${esc(z[1])}</li>`).join("")}</ul><p class="note">Plan on about 20 minutes. Your real midterm's format may differ.</p><div class="btns"><button class="b pri" id="go">Start the exam</button></div></div>`;
+$("#go").onclick=()=>go(()=>{ses={deck:mkExam(),i:0,n:30,ok:0,missed:new Set(),seen:new Set(),exam:true,res:[],t0:Date.now()};
+clearInterval(tick);tick=setInterval(()=>{const c=$("#clock");if(c&&ses&&ses.exam)c.textContent=fmt(Date.now()-ses.t0)},1000);render()})};
+const det=id=>{const k=id[0],v=id.slice(2);
+if(k==="g"){const q=G[+v];return[q[0],q[2][q[3]]]}
+if(k==="r"){const q=R[+v];return[q[0],q[4][q[5]]]}
+if(k==="o"){const o=O[+v];return[o[2],o[0].replace(/ /g,"")]}
+const w=byId[v];return k==="t"?[w[0],w[1]]:[w[2]+" · "+w[3],w[0]]};
+const examEnd=()=>{clearInterval(tick);ses.t1=ses.t1||Date.now();
+const r=ses.res,tot=r.filter(x=>x[1]).length,secs=SEC.map(([k,name])=>{const xs=r.filter(x=>x[0][0]===k);return[name,xs.filter(x=>x[1]).length,xs.length]}),
+wrong=r.filter(x=>!x[1]).map(x=>x[0]),weak=[...secs].sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0];
+card.innerHTML=`<div class="end"><h2>Mock exam done</h2><p class="score"><b>${tot} / ${r.length}</b>${Math.round(tot/r.length*100)}% in ${fmt(ses.t1-ses.t0)}</p>
+<div class="bars">${secs.map(z=>`<div><span>${esc(z[0])}</span><span>${z[1]} / ${z[2]}</span><span class="bar"><i style="width:${Math.round(z[1]/z[2]*100)}%"></i></span></div>`).join("")}</div>
+${wrong.length?`<p>Weakest part: <b>${esc(weak[0])}</b>. Your wrong answers are now under Mistakes in each mode.</p><h3>What you got wrong</h3><ul class="rev">${wrong.map(id=>{const d=det(id);return`<li>${esc(d[0])}<b class="hz">${esc(d[1])}</b></li>`}).join("")}</ul>`:"<p>No mistakes.</p>"}
+<div class="btns"><button class="b pri" id="again">New mock exam</button></div></div>`;
+$("#again").onclick=()=>go(()=>{ses=null;render()})};
+const order=id=>{const o=O[+id.slice(1)],tk=o[0].split(" "),full=tk.join(""),good=[o[0],...(o[4]||[])].map(x=>x.replace(/ /g,""));
+let bank=shuf(tk.map((t,i)=>i)),got=[],done=false;
+if(tk.length>1&&bank.map(i=>tk[i]).join("")===full)bank=[...bank.slice(1),bank[0]];
+card.innerHTML=meta()+`<div class="q"><b>${esc(o[1])}</b><span>${esc(o[2])}</span></div><div class="ans" id="ans"></div><div class="bank" id="bank"></div><div id="fb" class="ex"></div><div class="btns" id="act"><button class="b" id="clr">Clear</button><button class="b pri" id="chk">Check</button></div>`;
+const draw=()=>{$("#ans").innerHTML=got.map(i=>`<button class="tile hz" data-i="${i}">${esc(tk[i])}</button>`).join("")||'<span class="ph">Tap the words in the right order</span>';
+$("#bank").innerHTML=bank.map(i=>`<button class="tile hz" data-i="${i}"${got.includes(i)?" disabled":""}>${esc(tk[i])}</button>`).join("")};
+$("#bank").onclick=e=>{const b=e.target.closest(".tile");if(!b||b.disabled||done)return;got.push(+b.dataset.i);draw()};
+$("#ans").onclick=e=>{const b=e.target.closest(".tile");if(!b||done)return;got=got.filter(i=>i!==+b.dataset.i);draw()};
+$("#clr").onclick=()=>{if(!done){got=[];draw()}};
+$("#chk").onclick=()=>{if(got.length<tk.length){$("#fb").textContent="Use all the words first.";return}done=true;const ok=good.includes(got.map(i=>tk[i]).join(""));
+$("#ans").classList.add(ok?"right":"wrong");$("#fb").innerHTML=`<b>${ok?"Correct.":"Correct answer:"}</b> <span class="hz big2">${esc(full)}</span><br><span class="sp2">${esc(o[3])}</span>${o[4]?`<br>Also correct: <span class="hz">${o[4].map(x=>esc(x.replace(/ /g,""))).join(", ")}</span>`:""}<div class="gls">${tk.map(t=>{const d=D[t];return`<span><b class="hz">${esc(t)}</b>${d?`${esc(d[1])} · ${esc(d[2])}`:""}</span>`}).join("")}</div>`;
+say(full);$("#act").innerHTML='<button class="b pri" id="next">Next</button>';$("#next").onclick=()=>answer(ok)};
+draw()};
+const sent=id=>{const s=S[+id.slice(1)],t=s[4]||s[0],z=st.sdir==="zh";
+card.innerHTML=meta(`<button id="sdir">${z?"Chinese → translation":"Translation → Chinese"}</button>`)+
+(z?`<div class="sent hz">${esc(s[0])}</div>${sayBtn(t)}<p class="note">Translate it, then check.</p><div id="back" hidden><div class="sp">${esc(s[1])}</div><div class="q"><b>${esc(s[2])}</b><span>${esc(s[3])}</span></div></div>`
+:`<div class="q"><b>${esc(s[2])}</b><span>${esc(s[3])}</span></div><p class="note">Say it or write it in Chinese, then check.</p><div id="back" hidden><div class="sent hz">${esc(s[0])}</div><div class="sp">${esc(s[1])}</div>${sayBtn(t)}</div>`)+
+`<div class="btns" id="act"><button class="b pri" id="show">${z?"Show translation":"Show Chinese"}</button></div>`;
+$("#sdir").onclick=()=>{st.sdir=z?"uz":"zh";save();render()};
+$("#show").onclick=()=>{$("#back").hidden=false;if(!z)say(t);rate()}};
+const list=()=>{const ws=words();
+card.innerHTML=`<div class="meta"><span>${ws.length} words · tap one to hear it</span></div><ul class="list">${ws.map(w=>{const s=st.stats[w[0]];return`<li><button data-say="${esc(w[0])}"><span class="hz">${esc(w[0])}</span><span><span class="p">${esc(w[1])}</span> ${esc(w[2])}<small>${esc(w[3])}${s&&s.m?` · <span class="miss">missed ${s.m}×</span>`:""}</small></span></button></li>`}).join("")}</ul>`};
+const empty=()=>{card.innerHTML=`<div class="end"><h2>Nothing to practise here</h2><p>${st.set==="miss"?"No saved mistakes for this mode yet. Wrong answers and Again presses collect here.":"No words match this topic."}</p><div class="btns"><button class="b pri" id="reset-f">${ITEM[st.mode]?"Practise all of them":"Practise the must-write words"}</button></div></div>`;
+$("#reset-f").onclick=()=>go(()=>{st.set="write";st.topic="all";save();ses=null;render()})};
+const end=()=>{const m=[...ses.missed];
+card.innerHTML=`<div class="end"><h2>Round done</h2><p class="score"><b>${ses.ok}</b>of ${ses.n} right the first time</p>${m.length?`<div class="chips">${m.map(id=>{const r=/^([gors])(\d+)$/.exec(id);if(!r)return`<span class="hz">${esc(id)}</span>`;const i=+r[2],t=r[1]==="g"?G[i][0]:r[1]==="r"?R[i][0]:r[1]==="o"?O[i][0].replace(/ /g,""):S[i][0];return`<span class="hz s">${esc(t)}</span>`}).join("")}</div>`:""}<div class="btns">${m.length?`<button class="b pri" id="rep">Practise the ${m.length} missed</button>`:""}<button class="b" id="new">New round</button></div></div>`;
+if(m.length)$("#rep").onclick=()=>go(()=>start(shuf(m)));$("#new").onclick=()=>go(()=>start())};
+
+const sync=()=>{const it=ITEM[st.mode],s=!!it;$("#filters").hidden=st.mode==="exam";
+$$("[data-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.set===st.set||(s&&st.set==="write"&&b.dataset.set==="all")));
+$("#set-write").hidden=s;$("#set-all").textContent=s?`All ${st.mode==="gram"||st.mode==="reply"?"questions":"sentences"} · ${it[1].length}`:"All words · 62";
+$$("[data-mode]").forEach(b=>b.setAttribute("aria-selected",b.dataset.mode===st.mode));
+$("#topic").value=st.topic;$("#topic").hidden=s;count()};
+const render=()=>{pad=null;sync();
+if(st.mode==="list")return list();
+if(st.mode==="exam"){if(!ses||!ses.exam)return examIntro();if(ses.i>=ses.deck.length)return examEnd();const id=ses.deck[ses.i],v=id.slice(2);return({g:()=>gram("g"+v),r:()=>reply("r"+v),o:()=>order("o"+v),t:()=>tone(v),m:()=>mean(v)})[id[0]]()}
+if(!ses)return start();
+if(!ses.deck.length)return empty();
+if(ses.i>=ses.deck.length)return end();
+({gram,reply,order,cards,dict,tone,mean,sent})[st.mode](ses.deck[ses.i])};
+
+/* writing pad with 米字格 grid */
+const setupPad=text=>{const cv=$("#cv"),ctx=cv.getContext("2d"),ch=[...text],n=ch.length,strokes=[];let cur=null,rev=false,lw=0;
+const col=id=>getComputedStyle($(id)).color;
+const draw=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const box=Math.min(w/n,220),x0=(w-box*n)/2;ctx.clearRect(0,0,w,h);ctx.lineWidth=1.5;ctx.strokeStyle=col("#k-grid");
+for(let i=0;i<n;i++){const x=x0+i*box;ctx.setLineDash([]);ctx.strokeRect(x+1,1,box-2,box-2);ctx.setLineDash([5,6]);ctx.beginPath();ctx.moveTo(x+box/2,2);ctx.lineTo(x+box/2,box-2);ctx.moveTo(x+2,box/2);ctx.lineTo(x+box-2,box/2);ctx.moveTo(x+2,2);ctx.lineTo(x+box-2,box-2);ctx.moveTo(x+box-2,2);ctx.lineTo(x+2,box-2);ctx.stroke()}
+ctx.setLineDash([]);
+if(rev){ctx.save();ctx.globalAlpha=.4;ctx.fillStyle=col("#k-red");ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=`700 ${Math.round(box*.8)}px "Noto Serif SC","Songti SC","STSong","Noto Serif CJK SC",serif`;ch.forEach((c,i)=>ctx.fillText(c,x0+i*box+box/2,box/2+box*.04));ctx.restore()}
+ctx.strokeStyle=col("#k-ink");ctx.lineWidth=Math.max(4,box/28);ctx.lineCap="round";ctx.lineJoin="round";
+for(const s of strokes){ctx.beginPath();s.forEach((p,j)=>j?ctx.lineTo(p[0]*w,p[1]*h):ctx.moveTo(p[0]*w,p[1]*h));if(s.length<2)ctx.lineTo(s[0][0]*w+.5,s[0][1]*h+.5);ctx.stroke()}};
+const size=()=>{const w=cv.clientWidth;if(!w||w===lw)return;lw=w;const box=Math.min(w/n,220),d=window.devicePixelRatio||1;cv.style.height=box+"px";cv.width=Math.round(w*d);cv.height=Math.round(box*d);ctx.setTransform(d,0,0,d,0,0);draw()};
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}cur=[pt(e)];strokes.push(cur);draw()};
+cv.onpointermove=e=>{if(!cur)return;cur.push(pt(e));draw()};
+cv.onpointerup=cv.onpointercancel=()=>{cur=null};
+pad={size,undo(){strokes.pop();draw()},clear(){strokes.length=0;draw()},show(){rev=true;draw()}};
+size();
+if(document.fonts&&document.fonts.load)document.fonts.load('700 40px "Noto Serif SC"',text).then(draw,()=>{})};
+const padRO=new ResizeObserver(()=>{if(pad)pad.size()});padRO.observe(card);
+
+/* controls */
+card.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)say(b.dataset.say)});
+$$("[data-set]").forEach(b=>{b.onclick=()=>go(()=>{st.set=b.dataset.set;save();ses=null;render()})});
+$("#topic").onchange=e=>{st.topic=e.target.value;save();ses=null;render()};
+$$("[data-mode]").forEach(b=>{b.onclick=()=>go(()=>{if(b.dataset.mode==="exam"&&st.mode==="exam"&&ses&&ses.exam)return;clearInterval(tick);st.mode=b.dataset.mode;save();ses=null;render()})});
+let armed=0;
+$("#reset").onclick=e=>{const b=e.currentTarget;if(Date.now()-armed<4000){st.stats={};save();armed=0;b.textContent="Mistakes cleared";ses=null;render();setTimeout(()=>{b.textContent="Clear saved mistakes"},2500)}else{armed=Date.now();b.textContent="Tap again to clear"}};
+
+const boot=d=>{load(d);render()};
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
